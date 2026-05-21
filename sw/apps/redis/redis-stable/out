@@ -1,0 +1,15 @@
+28866:C 15 Apr 2025 19:21:48.770 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+28866:C 15 Apr 2025 19:21:48.770 * Redis version=7.4.1, bits=64, commit=fed41fc0, modified=1, pid=28866, just started
+28866:C 15 Apr 2025 19:21:48.770 # Warning: no config file specified, using the default config. In order to specify a config file use ./src/redis-server /path/to/redis.conf
+28866:M 15 Apr 2025 19:21:48.771 * Increased maximum number of open files to 10032 (it was originally set to 1024).
+28866:M 15 Apr 2025 19:21:48.771 * monotonic clock: POSIX clock_gettime
+28866:M 15 Apr 2025 19:21:48.772 * Running mode=standalone, port=6379.
+28866:M 15 Apr 2025 19:21:48.772 # WARNING: The TCP backlog setting of 511 cannot be enforced because /proc/sys/net/core/somaxconn is set to the lower value of 128.
+28866:M 15 Apr 2025 19:21:48.772 * Server initialized
+28866:M 15 Apr 2025 19:21:48.772 * Loading RDB produced by version 7.4.1
+28866:M 15 Apr 2025 19:21:48.772 * RDB age 334099 seconds
+28866:M 15 Apr 2025 19:21:48.772 * RDB memory usage when created 6.93 Mb
+28866:M 15 Apr 2025 19:21:48.791 * Done loading RDB, keys loaded: 6, keys expired: 0.
+28866:M 15 Apr 2025 19:21:48.791 * DB loaded from disk: 0.019 seconds
+28866:M 15 Apr 2025 19:21:48.791 * Ready to accept connections tcp
+Server listening on 0.0.0.0:3138

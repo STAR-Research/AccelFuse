@@ -1,0 +1,4 @@
+19:700629 INFOR: Connected to NIC on the bus 4f
+19:700687 INFOR: Allocating memory with standard pages
+19:700723 INFOR: Shared nic buffer of size 2048B is allocated by address 0x6bd3f000; buffer's nic-viewed physical address is 0xafaa2000
+19:700735 INFOR: Nic dataplane is configured

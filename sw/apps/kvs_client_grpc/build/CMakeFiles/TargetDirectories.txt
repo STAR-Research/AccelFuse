@@ -1,0 +1,4 @@
+/home/msrancic/Dagger/sw/apps/kvs_client_grpc/build/CMakeFiles/rebuild_cache.dir
+/home/msrancic/Dagger/sw/apps/kvs_client_grpc/build/CMakeFiles/edit_cache.dir
+/home/msrancic/Dagger/sw/apps/kvs_client_grpc/build/CMakeFiles/grpc_kvs_client.dir
+/home/msrancic/Dagger/sw/apps/kvs_client_grpc/build/CMakeFiles/kvs_grpc_proto.dir

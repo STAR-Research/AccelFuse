@@ -1,0 +1,5 @@
+add_subdirectory(mica)
+add_subdirectory(memcached)
+add_subdirectory(kvs_client)
+add_subdirectory(redis)
+add_subdirectory(kvs_client_grpc)

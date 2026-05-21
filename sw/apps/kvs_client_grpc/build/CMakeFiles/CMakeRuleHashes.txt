@@ -1,0 +1,2 @@
+# Hashes of file build rules.
+a65e0dee2f44a51b791b0a562facde94 kvs.pb.cc
