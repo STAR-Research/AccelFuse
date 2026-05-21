@@ -9,3 +9,11 @@ afu_synth_setup --source rtl/build_configs/loopback_mmio_pac_a10_decompress.txt 
 cd build
 $OPAE_PLATFORM_ROOT/bin/run.sh
 ```
+
+## Building Software
+```bash
+cd sw
+mkdir build && cd build
+cmake ..
+make -j
+```
