@@ -11,11 +11,6 @@ NIC (ASPLOS '21). Dagger's original documentation is in
 [`Dagger_README.md`](Dagger_README.md); this file covers what AccelFuse
 changes and how to build it.
 
-> **Artifact evaluation:** this repository is submitted for the *Available*
-> badge only. Building and running it requires the FPGA testbed below. The
-> profiling results in the paper are reproduced by the separate AccelGuide
-> artifact (**[TODO: AccelGuide URL]**), which needs no special hardware.
-
 ## What AccelFuse adds to Dagger
 
 - **`hw/rtl/rpc.sv`:** RPC (de)serialization, with an in-place path that
@@ -24,61 +19,79 @@ changes and how to build it.
   network MTU, which Dagger's RPC engine does not support, in a ~32 KB
   on-chip buffer.
 - **`hw/rtl/gzip_header.sv`:** GZip framing.
-- **GZip engine:** generated from Intel's oneAPI GZip reference design as IP
-  cores (`hw/ip/`, see below).
-- **`hw/rtl/build_configs/loopback_mmio_pac_a10_decompress.txt`:** the build
-  configuration for the prototype in the paper.
+- **GZip engine:** generated from Intel's oneAPI decompress reference design
+  as IP cores in `hw/ip/` (see below).
 - **`sw/apps/`:** FPGA ports of Memcached, MICA, and Redis, a KVS client
   (`kvs_client`), and a gRPC KVS client used for the CPU baseline
   (`kvs_client_grpc`).
 
-## Repository layout
-
-```
-hw/
-  rtl/                 SystemVerilog sources (NIC, RPC, GZip integration)
-    build_configs/     Quartus build configurations
-  ip/                  generated GZip engine IP (you create this; see below)
-sw/
-  src/                 host runtime (libdagger)
-  codegen/             RPC stub generator
-  apps/                Memcached, MICA, Redis ports and KVS clients
-```
-
 ## Requirements
 
 - **FPGA:** Intel Programmable Acceleration Card (PAC) with Arria 10 GX 1150.
-- **Host:** x86 server with AVX-512 support (the software is compiled
-  with `-mavx512f`), with the PAC in a PCIe Gen3 x16 slot. We used an Intel
-  Xeon Gold 5515+.
+- **Host:** x86 server with AVX-512 support, with the PAC in a PCIe Gen3 x16
+  slot. We used an Intel Xeon Gold 5515+.
 - **Tools:**
-  - Intel Quartus Prime Pro **[TODO: version]**
-  - OPAE SDK **[TODO: version]** and the PAC A10 platform release
-    (`$OPAE_PLATFORM_ROOT`)
-  - Intel FPGA Basic Building Blocks (BBB) 1.1.0-2
-  - Intel oneAPI **[TODO: version]** with FPGA support, to generate the GZip
-    engine IP
-- **Software:** Linux **[TODO: distribution and version]**, GCC with C++14,
+  - Intel Quartus Prime Pro
+  - [OPAE SDK 1.1.0](https://opae.github.io/1.1.0/index.html) and the PAC A10
+    platform release (`$OPAE_PLATFORM_ROOT`)
+  - [Intel FPGA Basic Building Blocks (BBB) 1.1.0-2](https://github.com/OPAE/intel-fpga-bbb/archive/refs/tags/1.1.0-2.tar.gz)
+  - Intel oneAPI 2024.0 (Base Toolkit and the FPGA Support Package), to
+    generate the GZip engine IP from the
+    [decompress reference design](https://github.com/oneapi-src/oneAPI-samples/tree/release/2024.0/DirectProgramming/C%2B%2BSYCL_FPGA/ReferenceDesigns/decompress)
+- **Software:** Linux v5.0 or greater, GCC with C++14,
   CMake, Python 3, and development packages for `libhugetlbfs`, `libevent`,
   Boost (`iostreams`), and `zlib`.
 
 ## 1. Generate the GZip engine IP
 
-The GZip engine is built from Intel's oneAPI GZip reference design and
-exported as Quartus IP. The build configuration expects these files:
+This needs oneAPI but not Quartus, and takes minutes:
 
-```
-hw/ip/ip_out.prj/kernel_system.qip
-hw/ip/ip_out.prj_1/kernel_system.qip
-hw/ip/ip_out.prj_2/kernel_system.qip
-hw/ip/ip_out.prj_3/kernel_system.qip
-hw/ip/ip_out.prj_4/kernel_system.qip
-hw/ip/ip_out.prj_5/kernel_system.qip
+```bash
+source /opt/intel/oneapi/setvars.sh
+
+git clone --depth 1 --branch release/2024.0 \
+  https://github.com/oneapi-src/oneAPI-samples.git
+cd oneAPI-samples/DirectProgramming/C++SYCL_FPGA/ReferenceDesigns/decompress/src
+
+icpx -fsycl -fintelfpga -qactypes -fconstexpr-steps=5084968 \
+  -DGZIP -DFPGA_HARDWARE -I../../../include \
+  -Xshardware -Xstarget=Arria10 -Xsseed=1 \
+  -fsycl-link=early -fsycl-device-code-split=per_kernel \
+  main.cpp -o ip_out
 ```
 
-**[TODO: oneAPI sample and commit used, any modifications, and the
-commands that generate each `ip_out.prj*` directory, or a link to the
-pre-generated IP.]**
+This produces six directories, `ip_out.prj` through `ip_out.prj_5`, one per
+kernel.
+
+### Check which directory holds which kernel
+
+The directory numbering must match what `hw/rtl/rpc.sv` instantiates. List
+each directory's pipes:
+
+```bash
+for d in ip_out.prj*; do
+  echo "$d: $(grep -ho 'acl_c_[A-Za-z0-9]*_pipe_channel_\(read\|write\)' \
+    $d/*_di_inst.v | sort -u | tr '\n' ' ')"
+done
+```
+
+`rpc.sv` expects this mapping:
+
+| Directory | Kernel | Pipes |
+|---|---|---|
+| `ip_out.prj_1` | Huffman decoder | `GzipMetadataToHuffmanPipeID` → `HuffmanToLZ77PipeID` |
+| `ip_out.prj_2` | LZ77 decoder | `HuffmanToLZ77PipeID` → `LZ77ToByteStackerPipeID` |
+| `ip_out.prj_3` | Byte stacker | `LZ77ToByteStackerPipeID` → `OutPipeId` |
+
+The other three kernels are unused. If your numbering differs, update the
+module names (`ip_out_1_di`, etc.) in `rpc.sv` to match.
+
+### Copy the IP into AccelFuse
+
+```bash
+cp -r ip_out.prj ip_out.prj_* /path/to/AccelFuse/hw/ip/
+ls /path/to/AccelFuse/hw/ip/ip_out.prj*/kernel_system.qip   # six files
+```
 
 ## 2. Build the hardware
 
@@ -94,7 +107,7 @@ cd build
 $OPAE_PLATFORM_ROOT/bin/run.sh
 ```
 
-Synthesis takes **[TODO: duration]**. Before programming the FPGA, check
+Synthesis may take several hours. Before programming the FPGA, check
 the timing report in `hw/build/` to confirm that the design meets timing.
 
 ## 3. Program the FPGA
@@ -111,17 +124,6 @@ mkdir build && cd build
 cmake ..
 make -j
 ```
-
-This builds the host runtime and all applications for the PAC A10
-platform. Relative to `sw/build/`, the main binaries are:
-
-- KVS client: `apps/kvs_client/dagger_kvs_client`
-- MICA: `apps/mica/dagger_mica_server`
-- Memcached: `../apps/memcached/memcached/memcached` (built in the source tree)
-- Redis: `../apps/redis/redis-stable/src/redis-server` (built in the source tree)
-
-If the Redis build fails with `./configure: not found`, run `autoconf` in
-`sw/apps/redis/redis-stable/deps/jemalloc` and rebuild.
 
 ## 5. Run a key-value store
 
@@ -158,22 +160,7 @@ benchmark 1 10000 kvs_dataset.data results.dst 20 1000
 `benchmark` takes: threads, requests, dataset, output file, set/get
 fraction, and delay between requests.
 
-Run clients and servers on separate physical cores, using `taskset`. On
-multi-socket hosts, use the NUMA node the FPGA is attached to; otherwise
-performance drops sharply.
-
-## Reproducing the paper's FPGA results (Fig. 13)
-
-**[TODO: exact server/client commands, thread counts, request rates,
-and how latency and throughput were measured for Fig. 13; the CPU
-baseline setup (gRPC services); and any scripts used to plot the results.]**
-
-## Simulation
-
-**[TODO: `loopback_mmio_pac_a10_decompress_sim.txt` targets Intel's ASE
-simulator but is out of date with the current design. Either update it or
-remove this section.]** For simulating the base Dagger design, see
-[`Dagger_README.md`](Dagger_README.md#running-in-simulation).
+Run clients and servers on separate physical cores, using `taskset`. 
 
 ## License and attribution
 
@@ -181,8 +168,9 @@ AccelFuse is released under the MIT License (see [`LICENSE`](LICENSE)).
 It builds on:
 
 - [Dagger](https://github.com/barabanshek/Dagger), by Nikita Lazarev et
-  al. (ASPLOS '21). **[TODO: Dagger's license and copyright notice.]**
-- Intel's oneAPI GZip reference design. **[TODO: license and notice.]**
+  al. (ASPLOS '21), under the MIT License (Copyright (c) 2021 Nikita Lazarev).
+- Intel's oneAPI decompress reference design (MIT License, Copyright Intel
+  Corporation), from which the GZip engine IP is generated.
 - Memcached (BSD-3-Clause), MICA (Apache-2.0), and Redis 7.4.1
   (RSALv2/SSPLv1), which keep their original licenses.
 
