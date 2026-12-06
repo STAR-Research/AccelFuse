@@ -1,6 +1,7 @@
 +define+SYS_CLOCK_200
 +define+PLATFORM_PAC_A10
 +define+CCIP_MMIO
++define+COMPRESS
 
 ../ccip_std_afu_hssi.json
 
@@ -31,9 +32,10 @@ C:${FPGA_BBB_CCI_SRC}/BBB_ccip_mux/hw/sim/mux_simfiles.list
 ../udp_ip.sv
 ../gzip_header.sv
 ../reassembly_buffer.sv
-/home/msrancic/ip_out.prj/kernel_system.qip
-/home/msrancic/ip_out.prj_1/kernel_system.qip
-/home/msrancic/ip_out.prj_2/kernel_system.qip
-/home/msrancic/ip_out.prj_3/kernel_system.qip
-/home/msrancic/ip_out.prj_4/kernel_system.qip
-/home/msrancic/ip_out.prj_5/kernel_system.qip
+# GZip engine IP generated with oneAPI; see README.md (place under hw/ip/).
+../../ip/ip_out.prj/kernel_system.qip
+../../ip/ip_out.prj_1/kernel_system.qip
+../../ip/ip_out.prj_2/kernel_system.qip
+../../ip/ip_out.prj_3/kernel_system.qip
+../../ip/ip_out.prj_4/kernel_system.qip
+../../ip/ip_out.prj_5/kernel_system.qip

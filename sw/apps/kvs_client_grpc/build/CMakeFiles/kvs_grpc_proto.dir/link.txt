@@ -1,2 +1,0 @@
-/usr/bin/ar qc libkvs_grpc_proto.a CMakeFiles/kvs_grpc_proto.dir/kvs.grpc.pb.cc.o CMakeFiles/kvs_grpc_proto.dir/kvs.pb.cc.o
-/usr/bin/ranlib libkvs_grpc_proto.a
