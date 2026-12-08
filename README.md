@@ -14,11 +14,11 @@ changes and how to build it.
 ## What AccelFuse adds to Dagger
 
 - **`hw/rtl/rpc.sv`:** RPC (de)serialization, with an in-place path that
-  feeds requests through the GZip engine (enabled by the `COMPRESS` define).
+  feeds requests through the GZip compression engine (enabled by the `COMPRESS` define).
 - **`hw/rtl/reassembly_buffer.sv`:** reassembles RPCs larger than the
   network MTU, which Dagger's RPC engine does not support, in a ~32 KB
   on-chip buffer.
-- **`hw/rtl/gzip_header.sv`:** GZip framing.
+- **`hw/rtl/gzip_header.sv`:** GZip compression framing.
 - **GZip engine:** generated from Intel's oneAPI decompress reference design
   as IP cores in `hw/ip/` (see below).
 - **`sw/apps/`:** FPGA ports of Memcached, MICA, and Redis, a KVS client
