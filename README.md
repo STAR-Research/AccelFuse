@@ -1,7 +1,7 @@
 # AccelFuse
 
 AccelFuse is the combined-accelerator FPGA prototype from Case Study 1 of
-our HPCA 2027 paper, *Scout: Profiling to Guide Acceleration at Scale*.
+our HPCA 2027 paper, *AccelGuide: Profiling to Guide Acceleration at Scale*.
 It runs RPC processing, (de)serialization, and GZip (de)compression as one
 pipeline on the NIC. Requests therefore no longer bounce between separate
 accelerators and the CPU.
@@ -44,7 +44,7 @@ changes and how to build it.
 
 ## 1. Generate the GZip engine IP
 
-This needs oneAPI but not Quartus, and takes minutes:
+AccelFuse's GZip engine builds from Intel's oneAPI.
 
 ```bash
 source /opt/intel/oneapi/setvars.sh
@@ -176,4 +176,10 @@ It builds on:
 
 ## Citation
 
-**[TODO: BibTeX for the HPCA 2027 paper.]**
+```latex
+@inproceedings{rancic:hpca27:accelguide,
+title={{AccelGuide: Profiling to Guide Acceleration at Scale}},
+author={Rancic, Mihailo and Imran, Talha and Kolli, Aasheesh and Chang, Jichuan and Ranganathan, Parthasarathy and Sriraman, Akshitha},
+booktitle={International Symposium on High-Performance Computer Architecture},
+year={2027}}
+```
